@@ -1,4 +1,4 @@
-# Redis_in_golang
+# Redis-in-golang
 
 A Redis-inspired in-memory data store written from scratch in Go, built to learn — deliberately, not incidentally — concurrent programming, network protocol design, replication, and storage engine internals.
 
@@ -13,23 +13,23 @@ This is a learning project, not a production Redis replacement — see [Known Li
 ```mermaid
 flowchart TB
     subgraph Clients
-        C1[redis-cli / client]
-        C2[replica node]
+        C1["redis-cli / client"]
+        C2["replica node"]
     end
 
-    C1 -->|TCP, RESP| Listener[TCP Listener\ncmd/server/main.go]
-    Listener -->|go HandleConnection\none goroutine per conn| Client[client.go\nper-connection state:\nMULTI queue, WATCH set,\nauth, pub/sub subs]
+    C1 -->|"TCP, RESP"| Listener["TCP Listener<br/>cmd/server/main.go"]
+    Listener -->|"go HandleConnection<br/>one goroutine per conn"| Client["client.go<br/>per-connection state:<br/>MULTI queue, WATCH set,<br/>auth, pub/sub subs"]
 
-    Client --> Handler[handler.go\nHandleCommand\ncommand dispatch]
+    Client --> Handler["handler.go<br/>HandleCommand<br/>command dispatch"]
 
-    Handler --> Store[(store.go\nsingle sync.RWMutex\nmap[string]Item)]
-    Store --> Eviction[eviction.go\nLRU list + maxmemory\naccounting]
-    Handler --> AOF[persistence/aof.go\nappend-only log]
-    Handler --> Broker[pubsub.go\nchannel -> conns]
-    Handler -->|on write| ReplMgr[replication manager\nasync propagation]
+    Handler --> Store[("store.go<br/>single sync.RWMutex<br/>map of string to Item")]
+    Store --> Eviction["eviction.go<br/>LRU list + maxmemory<br/>accounting"]
+    Handler --> AOF["persistence/aof.go<br/>append-only log"]
+    Handler --> Broker["pubsub.go<br/>channel to conns"]
+    Handler -->|"on write"| ReplMgr["replication manager<br/>async propagation"]
 
-    ReplMgr -->|PSYNC full resync +\nstreamed writes| C2
-    AOF -.->|replay on boot| Store
+    ReplMgr -->|"PSYNC full resync +<br/>streamed writes"| C2
+    AOF -.->|"replay on boot"| Store
 ```
 
 **Request path for a write (e.g. `SET`):** connection goroutine reads a RESP frame → `HandleCommand` dispatches on the verb → `Store.Set` takes the global write lock, updates `data`, bumps the key's version counter (for `WATCH`), and updates LRU/memory accounting → the command is appended to the AOF → if this node is a master, the same tokens are pushed to every connected replica.
