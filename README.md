@@ -1,4 +1,4 @@
-# redis-from-scratch-go
+# redis-in-go
 
 A small Redis server written in Go, using only the standard library.
 It speaks the same protocol as Redis (RESP2), so you can connect to it with the normal `redis-cli`.
