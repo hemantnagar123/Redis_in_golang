@@ -1,0 +1,38 @@
+# Starts one master (port 6379) and one replica (port 6380). The web page is on http://localhost:8080. Set REDIS_PASSWORD in .env first.
+x-common: &common
+  image: redis-go:local
+  build: .
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  mem_limit: 512m
+  # Time to save the AOF before the container is killed.
+  stop_grace_period: 20s
+  environment:
+    GOMEMLIMIT: 400MiB
+    REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}
+    REDIS_MASTERAUTH: ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}
+
+services:
+  master:
+    <<: *common
+    command: ["--bind=0.0.0.0", "--dir=/data", "--maxmemory=128mb", "--metrics-addr=0.0.0.0:9121", "--ui-addr=0.0.0.0:8080"]
+    ports:
+      - "127.0.0.1:6379:6379"
+      - "127.0.0.1:9121:9121"
+      - "127.0.0.1:8080:8080"
+    volumes: [master-data:/data]
+
+  replica:
+    <<: *common
+    command: ["--bind=0.0.0.0", "--dir=/data", "--replicaof=master 6379", "--maxmemory=128mb"]
+    depends_on:
+      master: { condition: service_healthy }
+    ports:
+      - "127.0.0.1:6380:6379"
+    volumes: [replica-data:/data]
+
+volumes:
+  master-data:
+  replica-data:

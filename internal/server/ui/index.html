@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>redis-go</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+
+<form id="login" class="login" hidden>
+  <h1>redis-go</h1>
+  <label for="user">User</label>
+  <input id="user" autocomplete="username" value="default" spellcheck="false">
+  <label for="password">Password</label>
+  <input id="password" type="password" autocomplete="current-password">
+  <p id="login-error" class="error" role="alert"></p>
+  <button>Log in</button>
+</form>
+
+<div id="app" hidden>
+  <header class="top">
+    <h1 id="clock">00:00:00</h1>
+    <div class="moment">
+      <p id="moment" role="status"></p>
+      <button id="live" hidden>Back to now</button>
+    </div>
+    <div class="server">
+      <p id="facts"></p>
+      <p id="facts2"></p>
+      <button id="logout" hidden></button>
+    </div>
+  </header>
+
+  <section id="timeline" class="timeline" aria-label="Timeline">
+    <div id="track" class="track" role="slider" tabindex="0" aria-label="Moment in time"></div>
+    <div class="scale">
+      <span id="from"></span>
+      <span id="spans" class="spans"></span>
+      <span id="to">now</span>
+    </div>
+  </section>
+
+  <main class="panes">
+    <section class="keys" aria-label="Keys">
+      <div class="head"><h2>Keys</h2><span id="key-count"></span></div>
+      <input id="match" type="search" placeholder="find a key" aria-label="Find a key" spellcheck="false">
+      <div id="key-list" class="list"></div>
+    </section>
+
+    <section class="log" aria-label="Changes">
+      <div class="head"><h2 id="log-title">Changes</h2><button id="all" hidden>Show all keys</button><span id="log-note"></span></div>
+      <div id="log" class="list"></div>
+    </section>
+
+    <section class="detail" aria-label="Selected key">
+      <div id="detail" class="list"></div>
+    </section>
+  </main>
+
+  <section class="console" aria-label="Command">
+    <div id="out" class="out" aria-live="polite" hidden></div>
+    <form id="run">
+      <label for="line">&gt;</label>
+      <input id="line" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Command">
+      <button id="run-button">Run</button>
+    </form>
+  </section>
+</div>
+</body>
+</html>

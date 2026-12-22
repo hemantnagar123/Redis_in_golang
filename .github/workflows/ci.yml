@@ -1,0 +1,48 @@
+name: ci
+on:
+  push: { branches: [main] , tags: ['v*'] }
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: '1.22' }
+      - name: gofmt
+        run: test -z "$(gofmt -l .)"
+      - name: vet
+        run: go vet ./...
+      - name: tests (race detector)
+        run: go test -race -count=1 ./...
+      - name: fuzz (short smoke run)
+        run: |
+          go test -run xxx -fuzz FuzzReadCommand -fuzztime 20s ./internal/resp
+          go test -run xxx -fuzz FuzzRoundTrip -fuzztime 10s ./internal/resp
+      - name: build static binary
+        run: CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o bin/redis-go ./cmd/server
+
+  docker:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions: { contents: read, packages: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: build (and smoke-test) the image
+        run: |
+          docker build -t redis-go:ci .
+          docker run -d --name smoke -e REDIS_PASSWORD=ci-secret redis-go:ci
+          for i in $(seq 1 20); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' smoke)" = healthy ] && exit 0
+            sleep 1
+          done
+          docker logs smoke; exit 1
+      - name: publish to GHCR (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          IMG=ghcr.io/${{ github.repository }}
+          docker tag redis-go:ci $IMG:${{ github.ref_name }} && docker tag redis-go:ci $IMG:latest
+          docker push $IMG:${{ github.ref_name }} && docker push $IMG:latest
